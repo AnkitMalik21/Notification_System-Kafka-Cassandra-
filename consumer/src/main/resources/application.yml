@@ -1,0 +1,59 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: notification-consumer
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      # Consumer group (multiple consumers share work)
+      group-id: notification-consumer-group
+
+      # Deserialization
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      # Offset management
+      auto-offset-reset: earliest  # Start from beginning if no offset exists
+      enable-auto-commit: false  # Manual commit (we control when message is "done")
+
+      # Polling configuration
+      max-poll-records: 100  # Fetch max 100 messages per poll
+      fetch-min-size: 1  # Fetch immediately (don't wait for batch)
+
+      properties:
+        # JSON deserialization
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.notification.consumer.model.NotificationEvent
+
+    # Listener configuration
+    listener:
+      ack-mode: manual  # We manually acknowledge messages
+      concurrency: 3  # 3 consumer threads (matches 3 partitions)
+
+  # Cassandra configuration
+  cassandra:
+    keyspace-name: notification_system
+    contact-points: localhost
+    port: 9042
+    local-datacenter: datacenter1
+    schema-action: create-if-not-exists
+
+# Topic name
+notification:
+  kafka:
+    topic: notification-events
+
+  retry:
+    max-attempts: 5
+    initial-interval: 1000  # 1 second
+    multiplier: 2.0  # Exponential backoff
+    max-interval: 16000  # Max 16 seconds
+
+logging:
+  level:
+    com.notification: DEBUG
+    org.apache.kafka: INFO
+    org.springframework.data.cassandra: DEBUG

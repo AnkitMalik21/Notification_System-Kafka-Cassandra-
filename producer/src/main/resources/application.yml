@@ -1,0 +1,41 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name:notification-producer
+
+  kafka:
+    bootstrap-servers: localhost:9092 #Kafka broker addres
+    producer:
+      #Serialization
+      key-serialization: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+      #Reliability settings
+      acks: all #wait for all replicas to acknowledge (strongest durability)
+      retries: 3 #Retry 3 times on transient errors
+
+      # Performance optimization
+      compression-type: snappy #compress messages (Saves network bandwidth)
+      batch-size: 16384 # Batch messages up to 16kb
+      linger-ms: 10 # wait 10 ms ti batch message together
+      buffer-memory: 33554432 # 32MB buffer
+
+      # Idempotence (prevent duplicate messages)
+      enable-idempotence: true
+
+      properties:
+        # JSON serialization config
+        spring.json.add.type.headers: false
+
+#Topic configuration
+notification:
+  kafka:
+    topic: notification-events
+
+# Logging
+logging:
+  level:
+    com.notification: DEBUG
+    org.apache.kafka: INFO
